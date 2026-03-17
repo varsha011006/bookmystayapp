@@ -1,112 +1,101 @@
-
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 
+class Reservation {
 
-abstract class Room {
+    private String reservationId;
+    private String guestName;
+    private String roomType;
 
-    private int beds;
-    private double price;
-
-    public Room(int beds, double price) {
-        this.beds = beds;
-        this.price = price;
+    public Reservation(String reservationId, String guestName, String roomType) {
+        this.reservationId = reservationId;
+        this.guestName = guestName;
+        this.roomType = roomType;
     }
 
-    public int getBeds() {
-        return beds;
+    public String getReservationId() {
+        return reservationId;
     }
 
-    public double getPrice() {
-        return price;
-    }
-
-    public abstract String getRoomType();
-}
-
-
-class SingleRoom extends Room {
-
-    public SingleRoom() {
-        super(1, 100);
+    public String getGuestName() {
+        return guestName;
     }
 
     public String getRoomType() {
-        return "Single Room";
-    }
-}
-
-
-class DoubleRoom extends Room {
-
-    public DoubleRoom() {
-        super(2, 180);
+        return roomType;
     }
 
-    public String getRoomType() {
-        return "Double Room";
-    }
-}
-
-
-class SuiteRoom extends Room {
-
-    public SuiteRoom() {
-        super(3, 350);
-    }
-
-    public String getRoomType() {
-        return "Suite Room";
+    @Override
+    public String toString() {
+        return "ReservationID: " + reservationId +
+                " | Guest: " + guestName +
+                " | Room Type: " + roomType;
     }
 }
 
 
 
 
-class RoomInventory {
+class BookingHistory {
 
-    private HashMap<String, Integer> inventory;
+    // Ordered storage
+    private List<Reservation> confirmedBookings;
 
-    public RoomInventory() {
-
-        inventory = new HashMap<>();
-
-        inventory.put("Single Room", 5);
-        inventory.put("Double Room", 3);
-        inventory.put("Suite Room", 0); // Example unavailable room
+    public BookingHistory() {
+        confirmedBookings = new ArrayList<>();
     }
 
-    public int getAvailability(String roomType) {
-        return inventory.getOrDefault(roomType, 0);
+    // Store confirmed reservation
+    public void addReservation(Reservation reservation) {
+        confirmedBookings.add(reservation);
+        System.out.println("Reservation stored in history: "
+                + reservation.getReservationId());
     }
 
-    public Map<String, Integer> getInventory() {
-        return inventory;
+    // Retrieve history (read-only exposure)
+    public List<Reservation> getAllReservations() {
+        return Collections.unmodifiableList(confirmedBookings);
     }
 }
 
 
 
+class BookingReportService {
 
-class SearchService {
+    // Display all bookings
+    public void generateFullReport(List<Reservation> reservations) {
 
-    public void searchAvailableRooms(RoomInventory inventory, Room[] rooms) {
+        System.out.println("\n===== BOOKING HISTORY REPORT =====");
 
-        System.out.println("------ Available Rooms ------");
+        if (reservations.isEmpty()) {
+            System.out.println("No bookings found.");
+            return;
+        }
 
-        for (Room room : rooms) {
+        for (Reservation r : reservations) {
+            System.out.println(r);
+        }
 
-            int available = inventory.getAvailability(room.getRoomType());
+        System.out.println("Total Confirmed Bookings: "
+                + reservations.size());
+    }
 
-            if (available > 0) {
+    // Summary by Room Type
+    public void generateRoomTypeSummary(List<Reservation> reservations) {
 
-                System.out.println("Room Type : " + room.getRoomType());
-                System.out.println("Beds      : " + room.getBeds());
-                System.out.println("Price     : $" + room.getPrice());
-                System.out.println("Available : " + available);
-                System.out.println();
-            }
+        Map<String, Integer> summary = new HashMap<>();
+
+        for (Reservation r : reservations) {
+            summary.put(
+                    r.getRoomType(),
+                    summary.getOrDefault(r.getRoomType(), 0) + 1
+            );
+        }
+
+        System.out.println("\n===== ROOM TYPE SUMMARY =====");
+
+        for (String type : summary.keySet()) {
+            System.out.println(type + " → " + summary.get(type));
         }
     }
 }
@@ -118,22 +107,25 @@ public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        System.out.println("Welcome to Book My Stay!");
-        System.out.println("Hotel Booking Management System v1.0");
-        System.out.println("----------------------------------");
+        System.out.println("UC8 – Booking History & Reporting Demo");
+        System.out.println("----------------------------------------");
 
+        BookingHistory history = new BookingHistory();
+        BookingReportService reportService = new BookingReportService();
 
-        RoomInventory inventory = new RoomInventory();
+        // Simulate confirmed bookings
+        Reservation r1 = new Reservation("S101", "Alice", "Single");
+        Reservation r2 = new Reservation("D102", "Bob", "Double");
+        Reservation r3 = new Reservation("S103", "Charlie", "Single");
 
+        history.addReservation(r1);
+        history.addReservation(r2);
+        history.addReservation(r3);
 
-        Room[] rooms = {
-                new SingleRoom(),
-                new DoubleRoom(),
-                new SuiteRoom()
-        };
+        // Admin requests reports
+        reportService.generateFullReport(history.getAllReservations());
+        reportService.generateRoomTypeSummary(history.getAllReservations());
 
-
-        SearchService search = new SearchService();
-        search.searchAvailableRooms(inventory, rooms);
+        System.out.println("\nExecution Completed.");
     }
 }
